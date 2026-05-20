@@ -188,16 +188,21 @@ int main() {
     MovieManager movieMgr;
     UserManager  userMgr;
 
-    movieMgr.addMovie(Movie(1, "Inception",    "Sci-Fi",   2010));
-    movieMgr.addMovie(Movie(2, "Parasite",     "Thriller", 2019));
-    movieMgr.addMovie(Movie(3, "Interstellar", "Sci-Fi",   2014));
-    userMgr.addUser(User(1, "Alice", "alice@example.com"));
-    userMgr.addUser(User(2, "Bob",   "bob@example.com"));
-
-    movieMgr.addRatingEntry(1, 1, 4.8);  // Alice → Inception
-    movieMgr.addRatingEntry(2, 1, 4.5);  // Bob   → Inception
-    movieMgr.addRatingEntry(1, 2, 5.0);  // Alice → Parasite
-    movieMgr.addRatingEntry(2, 3, 4.0);  // Bob   → Interstellar
+    bool moviesLoaded = movieMgr.loadFromFile("data/movies.csv", "data/ratings.csv");
+    bool usersLoaded = userMgr.loadUsersFromFile("data/users.csv");
+    if (!moviesLoaded) {
+        movieMgr.addMovie(Movie(1, "Inception",    "Sci-Fi",   2010));
+        movieMgr.addMovie(Movie(2, "Parasite",     "Thriller", 2019));
+        movieMgr.addMovie(Movie(3, "Interstellar", "Sci-Fi",   2014));
+        movieMgr.addRatingEntry(1, 1, 4.8);
+        movieMgr.addRatingEntry(2, 1, 4.5);
+        movieMgr.addRatingEntry(1, 2, 5.0);
+        movieMgr.addRatingEntry(2, 3, 4.0);
+    }
+    if (!usersLoaded) {
+        userMgr.addUser(User(1, "Alice", "alice@example.com"));
+        userMgr.addUser(User(2, "Bob",   "bob@example.com"));
+    }
 
     int choice;
     do {
@@ -234,6 +239,9 @@ int main() {
             default: std::cout << "  0~9 사이의 번호를 선택하세요.\n";
         }
     } while (choice != 0);
+
+    movieMgr.saveToFile("data/movies.csv", "data/ratings.csv");
+    userMgr.saveUsersToFile("data/users.csv");
 
     return 0;
 }

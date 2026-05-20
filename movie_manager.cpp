@@ -2,7 +2,9 @@
 #include "similarity_calculator.h"
 #include "user_manager.h"
 #include <algorithm>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <utility>
 
 void MovieManager::addMovie(const Movie& movie) {
@@ -89,6 +91,110 @@ std::vector<Movie> MovieManager::recommend(int movieId, int topN) const {
     }
 
     return result;
+}
+
+bool MovieManager::loadFromFile(const std::string& moviePath,
+                                const std::string& ratingPath) {
+    std::ifstream movieFile(moviePath);
+    if (!movieFile.is_open()) {
+        std::cerr << "Error: " << moviePath << " 열 수 없습니다.\n";
+        return false;
+    }
+
+    std::vector<Movie> loadedMovies;
+    std::string line;
+    getline(movieFile, line);
+    while (getline(movieFile, line)) {
+        if (line.empty()) {
+            continue;
+        }
+
+        std::stringstream ss(line);
+        std::string idText;
+        std::string title;
+        std::string genre;
+        std::string yearText;
+
+        getline(ss, idText, ',');
+        getline(ss, title, ',');
+        getline(ss, genre, ',');
+        getline(ss, yearText, ',');
+
+        if (idText.empty() || title.empty() || genre.empty() || yearText.empty()) {
+            continue;
+        }
+
+        loadedMovies.push_back(Movie(std::stoi(idText), title, genre, std::stoi(yearText)));
+    }
+    movieFile.close();
+
+    movies = loadedMovies;
+    ratings.clear();
+
+    std::ifstream ratingFile(ratingPath);
+    if (!ratingFile.is_open()) {
+        std::cerr << "Error: " << ratingPath << " 열 수 없습니다.\n";
+        return true;
+    }
+
+    getline(ratingFile, line);
+    while (getline(ratingFile, line)) {
+        if (line.empty()) {
+            continue;
+        }
+
+        std::stringstream ss(line);
+        std::string userIdText;
+        std::string movieIdText;
+        std::string scoreText;
+
+        getline(ss, userIdText, ',');
+        getline(ss, movieIdText, ',');
+        getline(ss, scoreText, ',');
+
+        if (userIdText.empty() || movieIdText.empty() || scoreText.empty()) {
+            continue;
+        }
+
+        addRatingEntry(std::stoi(userIdText), std::stoi(movieIdText), std::stod(scoreText));
+    }
+    ratingFile.close();
+
+    return true;
+}
+
+bool MovieManager::saveToFile(const std::string& moviePath,
+                              const std::string& ratingPath) const {
+    std::ofstream movieFile(moviePath);
+    if (!movieFile.is_open()) {
+        std::cerr << "Error: " << moviePath << " 저장 실패\n";
+        return false;
+    }
+
+    movieFile << "id,title,genre,releaseYear\n";
+    for (const Movie& movie : movies) {
+        movieFile << movie.getId() << ","
+                  << movie.getTitle() << ","
+                  << movie.getGenre() << ","
+                  << movie.getReleaseYear() << "\n";
+    }
+    movieFile.close();
+
+    std::ofstream ratingFile(ratingPath);
+    if (!ratingFile.is_open()) {
+        std::cerr << "Error: " << ratingPath << " 저장 실패\n";
+        return false;
+    }
+
+    ratingFile << "userId,movieId,score\n";
+    for (const Rating& rating : ratings) {
+        ratingFile << rating.getUserId() << ","
+                   << rating.getMovieId() << ","
+                   << rating.getScore() << "\n";
+    }
+    ratingFile.close();
+
+    return true;
 }
 
 bool MovieManager::addRatingEntry(int userId, int movieId, double score) {

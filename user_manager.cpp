@@ -1,5 +1,7 @@
 #include "user_manager.h"
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 void UserManager::addUser(const User& user) {
     users.push_back(user);
@@ -32,4 +34,58 @@ void UserManager::printAll() const {
 
 int UserManager::size() const {
     return static_cast<int>(users.size());
+}
+
+bool UserManager::loadUsersFromFile(const std::string& path) {
+    std::ifstream file(path);
+    if (!file.is_open()) {
+        std::cerr << "Error: " << path << " 열 수 없습니다.\n";
+        return false;
+    }
+
+    std::vector<User> loadedUsers;
+    std::string line;
+    getline(file, line);
+    while (getline(file, line)) {
+        if (line.empty()) {
+            continue;
+        }
+
+        std::stringstream ss(line);
+        std::string idText;
+        std::string name;
+        std::string email;
+
+        getline(ss, idText, ',');
+        getline(ss, name, ',');
+        getline(ss, email, ',');
+
+        if (idText.empty() || name.empty() || email.empty()) {
+            continue;
+        }
+
+        loadedUsers.push_back(User(std::stoi(idText), name, email));
+    }
+    file.close();
+
+    users = loadedUsers;
+    return true;
+}
+
+bool UserManager::saveUsersToFile(const std::string& path) const {
+    std::ofstream file(path);
+    if (!file.is_open()) {
+        std::cerr << "Error: " << path << " 저장 실패\n";
+        return false;
+    }
+
+    file << "id,name,email\n";
+    for (const User& user : users) {
+        file << user.getId() << ","
+             << user.getName() << ","
+             << user.getEmail() << "\n";
+    }
+    file.close();
+
+    return true;
 }
