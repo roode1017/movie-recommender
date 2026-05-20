@@ -2,7 +2,7 @@ CXX      = g++
 CXXFLAGS = -std=c++17 -Wall -g
 
 TARGET = movie_recommender
-OBJS   = main.o movie.o user.o rating.o movie_manager.o user_manager.o
+OBJS   = main.o movie.o user.o rating.o movie_manager.o user_manager.o similarity_calculator.o
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
@@ -23,6 +23,9 @@ movie_manager.o: movie_manager.cpp movie_manager.h movie.h rating.h manager.h
 	$(CXX) $(CXXFLAGS) -c $<
 
 user_manager.o: user_manager.cpp user_manager.h user.h manager.h
+	$(CXX) $(CXXFLAGS) -c $<
+
+similarity_calculator.o: similarity_calculator.cpp similarity_calculator.h movie.h
 	$(CXX) $(CXXFLAGS) -c $<
 
 clean:
