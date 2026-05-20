@@ -1,6 +1,15 @@
-# 컴파일 산물
+# ── 컴파일산출물──────────────
 *.o
-*.i
-
-# 실행 파일
-movie_recommender
+*.a
+*.out
+# ── obj/ 디렉토리째무시───────
+obj/
+# ── 실행파일(Makefile target) ─
+main
+app
+# ── IDE/에디터설정────────────
+.vscode/
+.idea/
+# ── OS 파일────────────────────
+.DS_Store
+Thumbs.db

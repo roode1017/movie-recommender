@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <vector>
 #include "movie.h"
 #include "user.h"
 #include "movie_manager.h"
@@ -158,6 +159,31 @@ void menuRatingsByMovie(MovieManager& mmgr, UserManager& umgr) {
     mmgr.printRatingsByMovie(movieId, umgr);
 }
 
+void menuRecommendMovies(MovieManager& mmgr) {
+    std::cout << "\n-- 비슷한 영화 추천 --\n";
+    if (mmgr.size() == 0) {
+        std::cout << "  등록된 영화가 없습니다.\n";
+        return;
+    }
+
+    std::cout << "[ 영화 목록 ]\n";
+    mmgr.printAll();
+
+    int movieId = getValidInt("  기준 영화 ID: ");
+    int topN = getValidInt("  추천 개수: ");
+
+    std::vector<Movie> recommendations = mmgr.recommend(movieId, topN);
+    if (recommendations.empty()) {
+        std::cout << "  추천 가능한 영화가 없습니다.\n";
+        return;
+    }
+
+    std::cout << "  추천 결과:\n";
+    for (const Movie& movie : recommendations) {
+        std::cout << "  " << movie << "\n";
+    }
+}
+
 int main() {
     MovieManager movieMgr;
     UserManager  userMgr;
@@ -187,6 +213,8 @@ int main() {
                   << "\n[ 평점 ]\n"
                   << "  7. 평점 입력\n"
                   << "  8. 영화별 평점 보기\n"
+                  << "\n[ 추천 ]\n"
+                  << "  9. 비슷한 영화 추천\n"
                   << "\n  0. 종료\n"
                   << "선택 > ";
 
@@ -201,8 +229,9 @@ int main() {
             case 6: menuPrintUsers(userMgr);                   break;
             case 7: menuAddRating(movieMgr, userMgr);          break;
             case 8: menuRatingsByMovie(movieMgr, userMgr);    break;
+            case 9: menuRecommendMovies(movieMgr);             break;
             case 0: std::cout << "종료합니다.\n";              break;
-            default: std::cout << "  0~8 사이의 번호를 선택하세요.\n";
+            default: std::cout << "  0~9 사이의 번호를 선택하세요.\n";
         }
     } while (choice != 0);
 
