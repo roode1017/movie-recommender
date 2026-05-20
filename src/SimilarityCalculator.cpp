@@ -1,4 +1,4 @@
-#include "similarity_calculator.h"
+#include "SimilarityCalculator.h"
 #include <cstdlib>
 
 int SimilarityCalculator::calculate(const Movie& base, const Movie& candidate) {

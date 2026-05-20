@@ -1,13 +1,12 @@
 #pragma once
 #include <string>
 #include <vector>
-#include "movie.h"
-#include "rating.h"
-#include "manager.h"
+#include "Movie.h"
+#include "Rating.h"
 
 class UserManager;
 
-class MovieManager : public Manager {
+class MovieManager {
 private:
     std::vector<Movie>  movies;
     std::vector<Rating> ratings;
@@ -17,7 +16,7 @@ public:
     Movie* findByTitle(const std::string& title);
     Movie* findById(int id);
     void   sortByRating();
-    void   printAll() const override;
+    void   printAll() const;
     int    size() const;
     std::vector<Movie> recommend(int movieId, int topN) const;
     bool loadFromFile(const std::string& moviePath,

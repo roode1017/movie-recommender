@@ -1,6 +1,6 @@
-#include "movie_manager.h"
-#include "similarity_calculator.h"
-#include "user_manager.h"
+#include "MovieManager.h"
+#include "SimilarityCalculator.h"
+#include "UserManager.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>

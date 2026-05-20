@@ -1,35 +1,49 @@
 CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -g
+CXXFLAGS = -std=c++17 -Wall -g -Iinclude
 
-TARGET = movie_recommender
-OBJS   = main.o movie.o user.o rating.o movie_manager.o user_manager.o similarity_calculator.o
+TARGET = main
+OBJDIR = obj
+OBJS   = $(OBJDIR)/main.o \
+         $(OBJDIR)/Movie.o \
+         $(OBJDIR)/User.o \
+         $(OBJDIR)/Rating.o \
+         $(OBJDIR)/MovieManager.o \
+         $(OBJDIR)/UserManager.o \
+         $(OBJDIR)/RatingManager.o \
+         $(OBJDIR)/SimilarityCalculator.o
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-main.o: main.cpp movie.h user.h movie_manager.h user_manager.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR):
+	mkdir -p $(OBJDIR)
 
-movie.o: movie.cpp movie.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/main.o: src/main.cpp include/Movie.h include/User.h include/MovieManager.h include/UserManager.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-user.o: user.cpp user.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/Movie.o: src/Movie.cpp include/Movie.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-rating.o: rating.cpp rating.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/User.o: src/User.cpp include/User.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-movie_manager.o: movie_manager.cpp movie_manager.h movie.h rating.h manager.h similarity_calculator.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/Rating.o: src/Rating.cpp include/Rating.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-user_manager.o: user_manager.cpp user_manager.h user.h manager.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/MovieManager.o: src/MovieManager.cpp include/MovieManager.h include/Movie.h include/Rating.h include/SimilarityCalculator.h include/UserManager.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-similarity_calculator.o: similarity_calculator.cpp similarity_calculator.h movie.h
-	$(CXX) $(CXXFLAGS) -c $<
+$(OBJDIR)/UserManager.o: src/UserManager.cpp include/UserManager.h include/User.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(OBJDIR)/RatingManager.o: src/RatingManager.cpp include/RatingManager.h include/Rating.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(OBJDIR)/SimilarityCalculator.o: src/SimilarityCalculator.cpp include/SimilarityCalculator.h include/Movie.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -rf $(OBJDIR) $(TARGET)
 
 run: $(TARGET)
 	./$(TARGET)

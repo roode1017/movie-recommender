@@ -1,10 +1,10 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "movie.h"
-#include "user.h"
-#include "movie_manager.h"
-#include "user_manager.h"
+#include "Movie.h"
+#include "User.h"
+#include "MovieManager.h"
+#include "UserManager.h"
 
 int getValidInt(const std::string& prompt) {
     int val;
