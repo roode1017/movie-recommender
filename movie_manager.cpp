@@ -1,7 +1,9 @@
 #include "movie_manager.h"
+#include "similarity_calculator.h"
 #include "user_manager.h"
 #include <algorithm>
 #include <iostream>
+#include <utility>
 
 void MovieManager::addMovie(const Movie& movie) {
     movies.push_back(movie);
@@ -38,6 +40,55 @@ void MovieManager::printAll() const {
 
 int MovieManager::size() const {
     return static_cast<int>(movies.size());
+}
+
+std::vector<Movie> MovieManager::recommend(int movieId, int topN) const {
+    std::vector<Movie> result;
+    if (topN <= 0) {
+        return result;
+    }
+
+    const Movie* baseMovie = nullptr;
+    for (const Movie& m : movies) {
+        if (m.getId() == movieId) {
+            baseMovie = &m;
+            break;
+        }
+    }
+
+    if (!baseMovie) {
+        return result;
+    }
+
+    std::vector<std::pair<int, Movie>> candidates;
+    for (const Movie& candidate : movies) {
+        if (candidate.getId() == movieId) {
+            continue;
+        }
+        int score = SimilarityCalculator::calculate(*baseMovie, candidate);
+        candidates.push_back(std::make_pair(score, candidate));
+    }
+
+    std::sort(candidates.begin(), candidates.end(),
+              [](const std::pair<int, Movie>& a,
+                 const std::pair<int, Movie>& b) {
+                  if (a.first != b.first) {
+                      return a.first > b.first;
+                  }
+                  if (a.second.getAverageRating() != b.second.getAverageRating()) {
+                      return a.second.getAverageRating() > b.second.getAverageRating();
+                  }
+                  return a.second.getTitle() < b.second.getTitle();
+              });
+
+    for (const std::pair<int, Movie>& item : candidates) {
+        if (static_cast<int>(result.size()) >= topN) {
+            break;
+        }
+        result.push_back(item.second);
+    }
+
+    return result;
 }
 
 bool MovieManager::addRatingEntry(int userId, int movieId, double score) {

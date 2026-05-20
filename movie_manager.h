@@ -19,6 +19,7 @@ public:
     void   sortByRating();
     void   printAll() const override;
     int    size() const;
+    std::vector<Movie> recommend(int movieId, int topN) const;
 
     bool addRatingEntry(int userId, int movieId, double score);
     void printRatingsByMovie(int movieId, const UserManager& userMgr) const;
