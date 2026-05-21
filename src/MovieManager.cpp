@@ -43,7 +43,7 @@ void MovieManager::printAll() const {
 int MovieManager::size() const {
     return static_cast<int>(movies.size());
 }
-
+/*
 std::vector<Movie> MovieManager::recommend(int movieId, int topN) const {
     std::vector<Movie> result;
     if (topN <= 0) {
@@ -92,6 +92,7 @@ std::vector<Movie> MovieManager::recommend(int movieId, int topN) const {
 
     return result;
 }
+*/
 
 bool MovieManager::loadFromFile(const std::string& moviePath,
                                 const std::string& ratingPath) {

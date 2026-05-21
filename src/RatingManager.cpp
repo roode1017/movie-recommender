@@ -2,6 +2,8 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <algorithm>
+
 
 void RatingManager::addRating(const Rating& rating) {
     ratings.push_back(rating);
@@ -76,3 +78,24 @@ bool RatingManager::saveToFile(const std::string& path) const {
 
     return true;
 }
+
+std::vector<Rating> RatingManager::findByUser(int userId) const {
+    std::vector<Rating> result;
+    for (const Rating& r : ratings) {
+        if (r.getUserId() == userId) {
+            result.push_back(r);
+        }
+    }
+    return result;
+}
+
+std::vector<int> RatingManager::getAllUserIds() const {
+    std::vector<int> result;
+    for (const Rating& r : ratings) {
+        if (std::find(result.begin(), result.end(), r.getUserId()) == result.end()) {
+            result.push_back(r.getUserId());
+        }
+    }
+    return result;
+}
+

@@ -13,4 +13,8 @@ public:
     int  size() const;
     bool loadFromFile(const std::string& path);
     bool saveToFile(const std::string& path) const;
+
+    std::vector<Rating> findByUser(int userId) const;
+    std::vector<int> getAllUserIds() const;
 };
+

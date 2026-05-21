@@ -18,7 +18,7 @@ public:
     void   sortByRating();
     void   printAll() const;
     int    size() const;
-    std::vector<Movie> recommend(int movieId, int topN) const;
+    // std::vector<Movie> recommend(int movieId, int topN) const; // Removed movie-to-movie recommendation which is incompatible with user similarity
     bool loadFromFile(const std::string& moviePath,
                       const std::string& ratingPath);
     bool saveToFile(const std::string& moviePath,
