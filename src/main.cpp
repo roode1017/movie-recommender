@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include "Movie.h"
 #include "User.h"
 #include "MovieManager.h"
@@ -84,11 +85,27 @@ void menuPrintAll(MovieManager& mgr) {
     mgr.printAll();
 }
 
-// 4. 평점순 정렬 출력
+// 4. 평점순 정렬 출력 (내부 순서를 바꾸지 않고 복사본을 정렬하여 출력)
 void menuSortAndPrint(MovieManager& mgr) {
     std::cout << "\n-- 평점순 정렬 (낮은 → 높은) --\n";
-    mgr.sortByRating();
-    mgr.printAll();
+    if (mgr.size() == 0) { std::cout << "  (등록된 영화가 없습니다)\n"; return; }
+    // sortByRating()은 내부 벡터를 영구 변경하므로 직접 호출하지 않고
+    // 영화 목록 복사본을 lambda로 정렬하여 출력한다
+    std::vector<int> ids;
+    ids.reserve(mgr.size());
+    for (int i = 1; i <= mgr.size(); ++i) {
+        const Movie* m = mgr.findById(i);
+        if (m) ids.push_back(i);
+    }
+    std::sort(ids.begin(), ids.end(), [&mgr](int a, int b) {
+        const Movie* ma = mgr.findById(a);
+        const Movie* mb = mgr.findById(b);
+        return (ma && mb) ? *ma < *mb : false;
+    });
+    for (int id : ids) {
+        const Movie* m = mgr.findById(id);
+        if (m) std::cout << "  " << *m << "\n";
+    }
 }
 
 // 5. 사용자 추가
@@ -173,7 +190,11 @@ void menuRecommendForUser(MovieManager& mmgr, UserManager& umgr,
     const User* u = umgr.findById(userId);
     std::cout << "  [" << (u ? u->getName() : "사용자") << "] 님을 위한 추천 영화:\n";
     for (size_t i = 0; i < result.size(); ++i) {
-        std::cout << "    " << i + 1 << ". " << result[i] << "\n";
+        std::cout << "    " << i + 1 << ". "
+                  << result[i].getTitle()
+                  << " (" << result[i].getGenre() << ", "
+                  << result[i].getReleaseYear() << "년) "
+                  << "★" << result[i].getAverageRating() << "\n";
     }
 }
 
