@@ -36,7 +36,7 @@ int UserManager::size() const {
     return static_cast<int>(users.size());
 }
 
-bool UserManager::loadUsersFromFile(const std::string& path) {
+bool UserManager::loadFromFile(const std::string& path, const std::string& path2) {
     std::ifstream file(path);
     if (!file.is_open()) {
         std::cerr << "Error: " << path << " 열 수 없습니다.\n";
@@ -72,7 +72,7 @@ bool UserManager::loadUsersFromFile(const std::string& path) {
     return true;
 }
 
-bool UserManager::saveUsersToFile(const std::string& path) const {
+bool UserManager::saveToFile(const std::string& path, const std::string& path2) const {
     std::ofstream file(path);
     if (!file.is_open()) {
         std::cerr << "Error: " << path << " 저장 실패\n";

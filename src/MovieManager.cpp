@@ -27,6 +27,14 @@ Movie* MovieManager::findById(int id) {
     return nullptr;
 }
 
+const Movie* MovieManager::findById(int id) const {
+    for (const Movie& m : movies) {
+        if (m.getId() == id)
+            return &m;
+    }
+    return nullptr;
+}
+
 void MovieManager::sortByRating() {
     std::sort(movies.begin(), movies.end());
 }

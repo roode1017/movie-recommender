@@ -10,7 +10,8 @@ OBJS   = $(OBJDIR)/main.o \
          $(OBJDIR)/MovieManager.o \
          $(OBJDIR)/UserManager.o \
          $(OBJDIR)/RatingManager.o \
-         $(OBJDIR)/SimilarityCalculator.o
+         $(OBJDIR)/SimilarityCalculator.o \
+         $(OBJDIR)/Recommender.o
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
@@ -18,7 +19,7 @@ $(TARGET): $(OBJS)
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-$(OBJDIR)/main.o: src/main.cpp include/Movie.h include/User.h include/MovieManager.h include/UserManager.h | $(OBJDIR)
+$(OBJDIR)/main.o: src/main.cpp include/Movie.h include/User.h include/MovieManager.h include/UserManager.h include/RatingManager.h include/Recommender.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/Movie.o: src/Movie.cpp include/Movie.h | $(OBJDIR)
@@ -40,6 +41,9 @@ $(OBJDIR)/RatingManager.o: src/RatingManager.cpp include/RatingManager.h include
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/SimilarityCalculator.o: src/SimilarityCalculator.cpp include/SimilarityCalculator.h include/Movie.h | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(OBJDIR)/Recommender.o: src/Recommender.cpp include/Recommender.h include/MovieManager.h include/RatingManager.h include/SimilarityCalculator.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
