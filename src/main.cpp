@@ -1,123 +1,254 @@
 #include <iostream>
+#include <string>
 #include <vector>
+#include "Movie.h"
+#include "User.h"
 #include "MovieManager.h"
 #include "UserManager.h"
 #include "RatingManager.h"
 #include "Recommender.h"
 
-int main() {
-    std::cout << "================================================\n";
-    std::cout << "         영화 추천 시스템 M3 테스트 프로그램\n";
-    std::cout << "================================================\n";
+// ── 입력 헬퍼 ───────────────────────────────────────────────
 
-    // 1. 매니저 객체 생성
-    MovieManager movieMgr;
-    UserManager userMgr;
+// 정수 입력 검증 (cin.fail() + clear + ignore 패턴)
+int getValidInt(const std::string& prompt) {
+    int val;
+    while (true) {
+        std::cout << prompt;
+        std::cin >> val;
+        if (!std::cin.fail()) {
+            std::cin.ignore(1000, '\n');
+            return val;
+        }
+        std::cin.clear();
+        std::cin.ignore(1000, '\n');
+        std::cout << "  숫자를 입력하세요.\n";
+    }
+}
+
+// 실수 입력 검증
+double getValidDouble(const std::string& prompt) {
+    double val;
+    while (true) {
+        std::cout << prompt;
+        std::cin >> val;
+        if (!std::cin.fail()) {
+            std::cin.ignore(1000, '\n');
+            return val;
+        }
+        std::cin.clear();
+        std::cin.ignore(1000, '\n');
+        std::cout << "  숫자를 입력하세요.\n";
+    }
+}
+
+// 한 줄 문자열 입력
+std::string getLine(const std::string& prompt) {
+    std::string s;
+    std::cout << prompt;
+    std::getline(std::cin, s);
+    return s;
+}
+
+// ── 메뉴 함수 ────────────────────────────────────────────────
+
+// 1. 영화 추가
+void menuAddMovie(MovieManager& mgr) {
+    std::cout << "\n-- 영화 추가 --\n";
+    std::string title = getLine("  제목: ");
+    if (title.empty()) { std::cout << "  제목을 입력해야 합니다.\n"; return; }
+    std::string genre = getLine("  장르: ");
+    if (genre.empty()) { std::cout << "  장르를 입력해야 합니다.\n"; return; }
+    int year = getValidInt("  개봉 연도 (1888~2100): ");
+    if (year < 1888 || year > 2100) { std::cout << "  유효하지 않은 연도입니다.\n"; return; }
+    int id = mgr.size() + 1;
+    mgr.addMovie(Movie(id, title, genre, year));
+    std::cout << "  영화가 추가되었습니다.\n";
+}
+
+// 2. 제목으로 영화 검색
+void menuFindMovie(MovieManager& mgr) {
+    std::cout << "\n-- 영화 검색 --\n";
+    std::string title = getLine("  검색할 제목: ");
+    if (title.empty()) { std::cout << "  제목을 입력해야 합니다.\n"; return; }
+    Movie* found = mgr.findByTitle(title);
+    if (found)
+        std::cout << "  찾았습니다: " << *found << "\n";
+    else
+        std::cout << "  \"" << title << "\" 을(를) 찾을 수 없습니다.\n";
+}
+
+// 3. 전체 영화 출력
+void menuPrintAll(MovieManager& mgr) {
+    std::cout << "\n-- 전체 영화 목록 (" << mgr.size() << "편) --\n";
+    mgr.printAll();
+}
+
+// 4. 평점순 정렬 출력
+void menuSortAndPrint(MovieManager& mgr) {
+    std::cout << "\n-- 평점순 정렬 (낮은 → 높은) --\n";
+    mgr.sortByRating();
+    mgr.printAll();
+}
+
+// 5. 사용자 추가
+void menuAddUser(UserManager& umgr) {
+    std::cout << "\n-- 사용자 추가 --\n";
+    std::string name = getLine("  이름: ");
+    if (name.empty()) { std::cout << "  이름을 입력해야 합니다.\n"; return; }
+    std::string email = getLine("  이메일: ");
+    if (email.empty()) { std::cout << "  이메일을 입력해야 합니다.\n"; return; }
+    int id = umgr.size() + 1;
+    umgr.addUser(User(id, name, email));
+    std::cout << "  사용자가 추가되었습니다.\n";
+}
+
+// 6. 전체 사용자 출력
+void menuPrintUsers(UserManager& umgr) {
+    std::cout << "\n-- 전체 사용자 목록 (" << umgr.size() << "명) --\n";
+    umgr.printAll();
+}
+
+// 7. 평점 입력 (MovieManager + RatingManager 동기화)
+void menuAddRating(MovieManager& mmgr, UserManager& umgr, RatingManager& rmgr) {
+    std::cout << "\n-- 평점 입력 --\n";
+    if (umgr.size() == 0) { std::cout << "  등록된 사용자가 없습니다. 먼저 사용자를 추가하세요.\n"; return; }
+    if (mmgr.size() == 0) { std::cout << "  등록된 영화가 없습니다. 먼저 영화를 추가하세요.\n"; return; }
+
+    std::cout << "[ 사용자 목록 ]\n";
+    umgr.printAll();
+    int userId = getValidInt("  사용자 ID: ");
+    if (!umgr.findById(userId)) { std::cout << "  해당 ID의 사용자를 찾을 수 없습니다.\n"; return; }
+
+    std::cout << "[ 영화 목록 ]\n";
+    mmgr.printAll();
+    int movieId = getValidInt("  영화 ID: ");
+    if (!mmgr.findById(movieId)) { std::cout << "  해당 ID의 영화를 찾을 수 없습니다.\n"; return; }
+
+    double score;
+    while (true) {
+        score = getValidDouble("  평점 (0.0 ~ 5.0): ");
+        if (score >= 0.0 && score <= 5.0) break;
+        std::cout << "  0.0 ~ 5.0 사이의 값을 입력하세요.\n";
+    }
+
+    // MovieManager 내부 평균 평점 갱신 + RatingManager에 동기화 저장
+    mmgr.addRatingEntry(userId, movieId, score);
+    rmgr.addRating(Rating(userId, movieId, score));
+    std::cout << "  평점이 입력되었습니다.\n";
+}
+
+// 8. 영화별 평점 보기
+void menuRatingsByMovie(MovieManager& mmgr, UserManager& umgr) {
+    std::cout << "\n-- 영화별 평점 보기 --\n";
+    if (mmgr.size() == 0) { std::cout << "  등록된 영화가 없습니다.\n"; return; }
+    mmgr.printAll();
+    int movieId = getValidInt("  영화 ID: ");
+    mmgr.printRatingsByMovie(movieId, umgr);
+}
+
+// 9. 사용자 기반 영화 추천 (Week 11 핵심 기능)
+void menuRecommendForUser(MovieManager& mmgr, UserManager& umgr,
+                          RatingManager& rmgr) {
+    std::cout << "\n-- 사용자 기반 영화 추천 --\n";
+    if (umgr.size() == 0) { std::cout << "  등록된 사용자가 없습니다.\n"; return; }
+    if (rmgr.size() == 0) { std::cout << "  등록된 평점이 없습니다. 먼저 평점을 입력하세요.\n"; return; }
+
+    std::cout << "[ 사용자 목록 ]\n";
+    umgr.printAll();
+    int userId = getValidInt("  추천받을 사용자 ID: ");
+    if (!umgr.findById(userId)) { std::cout << "  해당 ID의 사용자를 찾을 수 없습니다.\n"; return; }
+
+    int topN = getValidInt("  추천받을 영화 개수: ");
+    if (topN <= 0) { std::cout << "  1 이상의 숫자를 입력하세요.\n"; return; }
+
+    Recommender recommender(mmgr, rmgr);
+    std::vector<Movie> result = recommender.recommend(userId, topN);
+
+    if (result.empty()) {
+        std::cout << "  추천 가능한 영화가 없습니다.\n";
+        return;
+    }
+
+    const User* u = umgr.findById(userId);
+    std::cout << "  [" << (u ? u->getName() : "사용자") << "] 님을 위한 추천 영화:\n";
+    for (size_t i = 0; i < result.size(); ++i) {
+        std::cout << "    " << i + 1 << ". " << result[i] << "\n";
+    }
+}
+
+// ── main ─────────────────────────────────────────────────────
+
+int main() {
+    MovieManager  movieMgr;
+    UserManager   userMgr;
     RatingManager ratingMgr;
 
-    // 2. CSV 파일로부터 데이터 로드 (BaseManager 다형성 인터페이스 연동)
-    std::cout << "[데이터 로드 단계]\n";
-    
-    // BaseManager 포인터를 통한 다형성 입출력 검증
-    BaseManager* bmMovie = &movieMgr;
-    BaseManager* bmUser = &userMgr;
-    BaseManager* bmRating = &ratingMgr;
+    // CSV 파일 로드 (없으면 기본 샘플 데이터 사용)
+    bool moviesLoaded  = movieMgr.loadFromFile("data/movies.csv", "data/ratings.csv");
+    bool usersLoaded   = userMgr.loadFromFile("data/users.csv");
+    bool ratingsLoaded = ratingMgr.loadFromFile("data/ratings.csv");
 
-    bool moviesLoaded = bmMovie->loadFromFile("data/movies.csv", "data/ratings.csv");
-    bool usersLoaded = bmUser->loadFromFile("data/users.csv");
-    bool ratingsLoaded = bmRating->loadFromFile("data/ratings.csv");
-
-    if (moviesLoaded && usersLoaded && ratingsLoaded) {
-        std::cout << "  CSV 데이터가 성공적으로 로드되었습니다.\n";
-        std::cout << "  - 영화 수: " << bmMovie->size() << "편\n";
-        std::cout << "  - 사용자 수: " << bmUser->size() << "명\n";
-        std::cout << "  - 평점 수: " << bmRating->size() << "개\n";
-    } else {
-        std::cout << "  [Warning] CSV 파일을 로드할 수 없어 대체 하드코딩 데이터를 생성합니다.\n";
-        
-        // CSV 로드 실패 시 대체 샘플 데이터 생성
-        movieMgr.addMovie(Movie(101, "인터스텔라", "Sci-Fi", 2014));
-        movieMgr.addMovie(Movie(102, "기생충", "Thriller", 2019));
-        movieMgr.addMovie(Movie(103, "아바타", "Sci-Fi", 2009));
-        movieMgr.addMovie(Movie(105, "어벤져스", "Action", 2012));
-        movieMgr.addMovie(Movie(106, "노트북", "Romance", 2004));
-
+    if (!moviesLoaded) {
+        movieMgr.addMovie(Movie(1, "Inception",    "Sci-Fi",   2010));
+        movieMgr.addMovie(Movie(2, "Parasite",     "Thriller", 2019));
+        movieMgr.addMovie(Movie(3, "Interstellar", "Sci-Fi",   2014));
+        movieMgr.addRatingEntry(1, 1, 4.8);
+        movieMgr.addRatingEntry(2, 1, 4.5);
+        movieMgr.addRatingEntry(1, 2, 5.0);
+        movieMgr.addRatingEntry(2, 3, 4.0);
+    }
+    if (!usersLoaded) {
         userMgr.addUser(User(1, "Alice", "alice@example.com"));
-        userMgr.addUser(User(2, "Bob", "bob@example.com"));
-        userMgr.addUser(User(3, "Charlie", "charlie@example.com"));
-
-        ratingMgr.addRating(Rating(1, 101, 5.0));
-        ratingMgr.addRating(Rating(1, 102, 4.0));
-        ratingMgr.addRating(Rating(1, 103, 3.0));
-
-        ratingMgr.addRating(Rating(2, 101, 5.0));
-        ratingMgr.addRating(Rating(2, 102, 5.0));
-        ratingMgr.addRating(Rating(2, 105, 4.0));
-
-        ratingMgr.addRating(Rating(3, 101, 1.0));
-        ratingMgr.addRating(Rating(3, 102, 2.0));
-        ratingMgr.addRating(Rating(3, 106, 5.0));
+        userMgr.addUser(User(2, "Bob",   "bob@example.com"));
+    }
+    if (!ratingsLoaded) {
+        ratingMgr.addRating(Rating(1, 1, 4.8));
+        ratingMgr.addRating(Rating(2, 1, 4.5));
+        ratingMgr.addRating(Rating(1, 2, 5.0));
+        ratingMgr.addRating(Rating(2, 3, 4.0));
     }
 
-    // 3. Recommender 객체 생성
-    Recommender recommender(movieMgr, ratingMgr);
+    int choice;
+    do {
+        std::cout << "\n=== Movie Recommender ===\n"
+                  << "\n[ 영화 ]\n"
+                  << "  1. 영화 추가\n"
+                  << "  2. 제목으로 검색\n"
+                  << "  3. 전체 목록 출력\n"
+                  << "  4. 평점순 정렬 출력\n"
+                  << "\n[ 사용자 ]\n"
+                  << "  5. 사용자 추가\n"
+                  << "  6. 사용자 목록 출력\n"
+                  << "\n[ 평점 ]\n"
+                  << "  7. 평점 입력\n"
+                  << "  8. 영화별 평점 보기\n"
+                  << "\n[ 추천 ]\n"
+                  << "  9. 사용자 기반 영화 추천\n"
+                  << "\n  0. 종료\n"
+                  << "선택 > ";
 
-    // 4. PDF 19페이지 유사도 값 검증 (User1-2 = 19, User1-3 = 14)
-    std::cout << "\n===== [검증 단계] PDF 19페이지 유사도 검증 =====\n";
-    std::vector<Rating> verifyUser1 = {
-        Rating(1, 101, 5.0),
-        Rating(1, 102, 4.0),
-        Rating(1, 103, 3.0)
-    };
-    std::vector<Rating> verifyUser2 = {
-        Rating(2, 101, 5.0),
-        Rating(2, 102, 5.0),
-        Rating(2, 105, 4.0)
-    };
-    std::vector<Rating> verifyUser3 = {
-        Rating(3, 101, 1.0),
-        Rating(3, 102, 2.0),
-        Rating(3, 106, 5.0)
-    };
+        choice = getValidInt("");
 
-    int sim12 = recommender.calculateSimilarity(verifyUser1, verifyUser2);
-    int sim13 = recommender.calculateSimilarity(verifyUser1, verifyUser3);
-
-    std::cout << "  User 1 <-> User 2 유사도 (기대값: 19) -> 결과: " << sim12 << "\n";
-    std::cout << "  User 1 <-> User 3 유사도 (기대값: 14) -> 결과: " << sim13 << "\n";
-    
-    if (sim12 == 19 && sim13 == 14) {
-        std::cout << "  => 유사도 계산 검증 성공!\n";
-    } else {
-        std::cout << "  => [Error] 계산 결과가 기대값과 일치하지 않습니다.\n";
-    }
-
-    // 5. 로드된 실 데이터를 바탕으로 영화 추천 실행
-    std::cout << "\n===== [추천 단계] 사용자 기반 협업 필터링 추천 =====\n";
-    int testUserId = 1; // Alice
-    const User* targetUser = userMgr.findById(testUserId);
-    
-    if (targetUser) {
-        std::cout << "  추천 대상 사용자: " << targetUser->getName() << " (ID: " << testUserId << ")\n";
-        
-        // Alice(ID: 1)가 안 본 영화 중에서 이웃(Bob 등)들의 평점을 토대로 상위 2개 영화 추천
-        std::vector<Movie> recommendations = recommender.recommend(testUserId, 2);
-        
-        if (recommendations.empty()) {
-            std::cout << "  추천 영화 목록이 비어 있습니다.\n";
-        } else {
-            std::cout << "  추천 결과 (최대 2개):\n";
-            for (size_t i = 0; i < recommendations.size(); ++i) {
-                std::cout << "    " << i + 1 << ". " << recommendations[i].getTitle() 
-                          << " (장르: " << recommendations[i].getGenre()
-                          << ", 개봉년도: " << recommendations[i].getReleaseYear()
-                          << ", 평균 평점: " << recommendations[i].getAverageRating() << ")\n";
-            }
+        switch (choice) {
+            case 1: menuAddMovie(movieMgr);                              break;
+            case 2: menuFindMovie(movieMgr);                             break;
+            case 3: menuPrintAll(movieMgr);                              break;
+            case 4: menuSortAndPrint(movieMgr);                          break;
+            case 5: menuAddUser(userMgr);                                break;
+            case 6: menuPrintUsers(userMgr);                             break;
+            case 7: menuAddRating(movieMgr, userMgr, ratingMgr);        break;
+            case 8: menuRatingsByMovie(movieMgr, userMgr);               break;
+            case 9: menuRecommendForUser(movieMgr, userMgr, ratingMgr); break;
+            case 0: std::cout << "종료합니다.\n";                        break;
+            default: std::cout << "  0~9 사이의 번호를 선택하세요.\n";
         }
-    } else {
-        std::cout << "  [Error] ID가 " << testUserId << "인 사용자를 찾을 수 없습니다.\n";
-    }
+    } while (choice != 0);
 
-    std::cout << "================================================\n";
+    // 종료 전 CSV 저장
+    movieMgr.saveToFile("data/movies.csv", "data/ratings.csv");
+    userMgr.saveToFile("data/users.csv");
+    ratingMgr.saveToFile("data/ratings.csv");
+
     return 0;
 }
