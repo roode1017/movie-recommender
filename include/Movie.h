@@ -17,8 +17,8 @@ public:
           const std::string& genre, int year);
 
     int         getId()            const;
-    std::string getTitle()         const;
-    std::string getGenre()         const;
+    const std::string& getTitle()  const;
+    const std::string& getGenre()  const;
     int         getReleaseYear()   const;
     double      getAverageRating() const;
     int         getRatingCount()   const;
