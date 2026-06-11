@@ -1,11 +1,14 @@
 #include "MovieManager.h"
-#include "SimilarityCalculator.h"
+#include "Timer.h"
 #include "UserManager.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
+#include <map>
+#include <numeric>
+#include <stdexcept>
 #include <sstream>
-#include <utility>
 
 void MovieManager::addMovie(const Movie& movie) {
     movies.push_back(movie);
@@ -36,10 +39,12 @@ const Movie* MovieManager::findById(int id) const {
 }
 
 void MovieManager::sortByRating() {
+    Timer timer("MovieManager::sortByRating");
     std::sort(movies.begin(), movies.end());
 }
 
 void MovieManager::printAll() const {
+    Timer timer("MovieManager::printAll");
     if (movies.empty()) {
         std::cout << "  (등록된 영화가 없습니다)\n";
         return;
@@ -51,59 +56,73 @@ void MovieManager::printAll() const {
 int MovieManager::size() const {
     return static_cast<int>(movies.size());
 }
-/*
-std::vector<Movie> MovieManager::recommend(int movieId, int topN) const {
+
+std::vector<Movie> MovieManager::filterByGenre(const std::string& genre) const {
+    Timer timer("MovieManager::filterByGenre");
     std::vector<Movie> result;
-    if (topN <= 0) {
-        return result;
-    }
-
-    const Movie* baseMovie = nullptr;
-    for (const Movie& m : movies) {
-        if (m.getId() == movieId) {
-            baseMovie = &m;
-            break;
-        }
-    }
-
-    if (!baseMovie) {
-        return result;
-    }
-
-    std::vector<std::pair<int, Movie>> candidates;
-    for (const Movie& candidate : movies) {
-        if (candidate.getId() == movieId) {
-            continue;
-        }
-        int score = SimilarityCalculator::calculate(*baseMovie, candidate);
-        candidates.push_back(std::make_pair(score, candidate));
-    }
-
-    std::sort(candidates.begin(), candidates.end(),
-              [](const std::pair<int, Movie>& a,
-                 const std::pair<int, Movie>& b) {
-                  if (a.first != b.first) {
-                      return a.first > b.first;
-                  }
-                  if (a.second.getAverageRating() != b.second.getAverageRating()) {
-                      return a.second.getAverageRating() > b.second.getAverageRating();
-                  }
-                  return a.second.getTitle() < b.second.getTitle();
-              });
-
-    for (const std::pair<int, Movie>& item : candidates) {
-        if (static_cast<int>(result.size()) >= topN) {
-            break;
-        }
-        result.push_back(item.second);
-    }
-
+    std::copy_if(movies.begin(), movies.end(),
+                 std::back_inserter(result),
+                 [&genre](const Movie& movie) {
+                     return movie.getGenre() == genre;
+                 });
     return result;
 }
-*/
+
+double MovieManager::getAverageRating() const {
+    Timer timer("MovieManager::getAverageRating");
+    if (movies.empty()) {
+        throw std::runtime_error("영화 데이터가 없습니다.");
+    }
+
+    double sum = std::accumulate(movies.begin(), movies.end(), 0.0,
+                                 [](double acc, const Movie& movie) {
+                                     return acc + movie.getAverageRating();
+                                 });
+    return sum / movies.size();
+}
+
+std::map<std::string, double> MovieManager::getAverageRatingByGenre() const {
+    Timer timer("MovieManager::getAverageRatingByGenre");
+    std::map<std::string, double> sumByGenre;
+    std::map<std::string, int> countByGenre;
+
+    for (const Movie& movie : movies) {
+        sumByGenre[movie.getGenre()] += movie.getAverageRating();
+        countByGenre[movie.getGenre()]++;
+    }
+
+    std::map<std::string, double> avgByGenre;
+    for (const auto& entry : sumByGenre) {
+        const std::string& genre = entry.first;
+        avgByGenre[genre] = entry.second / countByGenre[genre];
+    }
+    return avgByGenre;
+}
+
+std::vector<Movie> MovieManager::getTopN(int n) const {
+    Timer timer("MovieManager::getTopN");
+    if (n <= 0) {
+        return {};
+    }
+
+    std::vector<Movie> sorted = movies;
+    if (n > static_cast<int>(sorted.size())) {
+        n = static_cast<int>(sorted.size());
+    }
+
+    std::partial_sort(sorted.begin(), sorted.begin() + n, sorted.end(),
+                      [](const Movie& a, const Movie& b) {
+                          if (a.getAverageRating() != b.getAverageRating()) {
+                              return a.getAverageRating() > b.getAverageRating();
+                          }
+                          return a.getTitle() < b.getTitle();
+                      });
+    return std::vector<Movie>(sorted.begin(), sorted.begin() + n);
+}
 
 bool MovieManager::loadFromFile(const std::string& moviePath,
                                 const std::string& ratingPath) {
+    Timer timer("MovieManager::loadFromFile");
     std::ifstream movieFile(moviePath);
     if (!movieFile.is_open()) {
         std::cerr << "Error: " << moviePath << " 열 수 없습니다.\n";

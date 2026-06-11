@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <vector>
 #include <utility>
 #include "MovieManager.h"
@@ -20,5 +21,5 @@ public:
     std::vector<std::pair<int, int>> findSimilarUsers(int userId, int k) const;
 
     // 영화 추천 (상위 N개)
-    std::vector<Movie> recommend(int userId, int n = 5) const;
+    std::vector<Movie> recommend(int userId, int n = 5, const std::string& genre = "") const;
 };
