@@ -1,5 +1,6 @@
 #include "Recommender.h"
 #include "SimilarityCalculator.h"
+#include "Timer.h"
 #include <algorithm>
 #include <set>
 #include <map>
@@ -50,7 +51,8 @@ std::vector<std::pair<int, int>> Recommender::findSimilarUsers(int userId, int k
     return similarities;
 }
 
-std::vector<Movie> Recommender::recommend(int userId, int n) const {
+std::vector<Movie> Recommender::recommend(int userId, int n, const std::string& genre) const {
+    Timer timer("Recommender::recommend");
     std::vector<Movie> recommendedMovies;
     if (n <= 0) {
         return recommendedMovies;
@@ -92,6 +94,10 @@ std::vector<Movie> Recommender::recommend(int userId, int n) const {
             int mId = r.getMovieId();
             // 대상 사용자가 아직 보지 않은 영화만 추천 후보로 등록
             if (myMovieIds.find(mId) == myMovieIds.end()) {
+                const Movie* movie = movieMgr.findById(mId);
+                if (!genre.empty() && (!movie || movie->getGenre() != genre)) {
+                    continue;
+                }
                 movieScores[mId] += r.getScore();
                 movieCounts[mId]++;
             }

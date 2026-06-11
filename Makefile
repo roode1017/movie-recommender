@@ -1,5 +1,5 @@
 CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -g -Iinclude
+CXXFLAGS = -std=c++17 -Wall -g -O2 -Iinclude
 
 TARGET = main
 OBJDIR = obj
@@ -19,7 +19,7 @@ $(TARGET): $(OBJS)
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
-$(OBJDIR)/main.o: src/main.cpp include/Movie.h include/User.h include/MovieManager.h include/UserManager.h include/RatingManager.h include/Recommender.h | $(OBJDIR)
+$(OBJDIR)/main.o: src/main.cpp include/Movie.h include/User.h include/MovieManager.h include/UserManager.h include/RatingManager.h include/Recommender.h include/Timer.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/Movie.o: src/Movie.cpp include/Movie.h | $(OBJDIR)
@@ -31,7 +31,7 @@ $(OBJDIR)/User.o: src/User.cpp include/User.h | $(OBJDIR)
 $(OBJDIR)/Rating.o: src/Rating.cpp include/Rating.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(OBJDIR)/MovieManager.o: src/MovieManager.cpp include/MovieManager.h include/Movie.h include/Rating.h include/SimilarityCalculator.h include/UserManager.h | $(OBJDIR)
+$(OBJDIR)/MovieManager.o: src/MovieManager.cpp include/MovieManager.h include/Movie.h include/Rating.h include/UserManager.h include/Timer.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/UserManager.o: src/UserManager.cpp include/UserManager.h include/User.h | $(OBJDIR)
@@ -43,7 +43,7 @@ $(OBJDIR)/RatingManager.o: src/RatingManager.cpp include/RatingManager.h include
 $(OBJDIR)/SimilarityCalculator.o: src/SimilarityCalculator.cpp include/SimilarityCalculator.h include/Movie.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(OBJDIR)/Recommender.o: src/Recommender.cpp include/Recommender.h include/MovieManager.h include/RatingManager.h include/SimilarityCalculator.h | $(OBJDIR)
+$(OBJDIR)/Recommender.o: src/Recommender.cpp include/Recommender.h include/MovieManager.h include/RatingManager.h include/SimilarityCalculator.h include/Timer.h | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:

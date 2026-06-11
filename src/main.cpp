@@ -2,6 +2,9 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <exception>
+#include <iomanip>
+#include <map>
 #include "Movie.h"
 #include "User.h"
 #include "MovieManager.h"
@@ -108,7 +111,25 @@ void menuSortAndPrint(MovieManager& mgr) {
     }
 }
 
-// 5. 사용자 추가
+// 5. 장르로 영화 필터링
+void menuFilterByGenre(const MovieManager& mgr) {
+    std::cout << "\n-- 장르 필터 --\n";
+    std::string genre = getLine("  장르: ");
+    if (genre.empty()) { std::cout << "  장르를 입력해야 합니다.\n"; return; }
+
+    std::vector<Movie> result = mgr.filterByGenre(genre);
+    if (result.empty()) {
+        std::cout << "  해당 장르의 영화가 없습니다.\n";
+        return;
+    }
+
+    std::cout << "  [" << genre << "] 영화 목록:\n";
+    for (const Movie& movie : result) {
+        std::cout << "  " << movie << "\n";
+    }
+}
+
+// 6. 사용자 추가
 void menuAddUser(UserManager& umgr) {
     std::cout << "\n-- 사용자 추가 --\n";
     std::string name = getLine("  이름: ");
@@ -120,13 +141,13 @@ void menuAddUser(UserManager& umgr) {
     std::cout << "  사용자가 추가되었습니다.\n";
 }
 
-// 6. 전체 사용자 출력
+// 7. 전체 사용자 출력
 void menuPrintUsers(UserManager& umgr) {
     std::cout << "\n-- 전체 사용자 목록 (" << umgr.size() << "명) --\n";
     umgr.printAll();
 }
 
-// 7. 평점 입력 (MovieManager + RatingManager 동기화)
+// 8. 평점 입력 (MovieManager + RatingManager 동기화)
 void menuAddRating(MovieManager& mmgr, UserManager& umgr, RatingManager& rmgr) {
     std::cout << "\n-- 평점 입력 --\n";
     if (umgr.size() == 0) { std::cout << "  등록된 사용자가 없습니다. 먼저 사용자를 추가하세요.\n"; return; }
@@ -155,7 +176,7 @@ void menuAddRating(MovieManager& mmgr, UserManager& umgr, RatingManager& rmgr) {
     std::cout << "  평점이 입력되었습니다.\n";
 }
 
-// 8. 영화별 평점 보기
+// 9. 영화별 평점 보기
 void menuRatingsByMovie(MovieManager& mmgr, UserManager& umgr) {
     std::cout << "\n-- 영화별 평점 보기 --\n";
     if (mmgr.size() == 0) { std::cout << "  등록된 영화가 없습니다.\n"; return; }
@@ -164,7 +185,7 @@ void menuRatingsByMovie(MovieManager& mmgr, UserManager& umgr) {
     mmgr.printRatingsByMovie(movieId, umgr);
 }
 
-// 9. 사용자 기반 영화 추천 (Week 11 핵심 기능)
+// 10. 사용자 기반 영화 추천 (Week 11 핵심 기능)
 void menuRecommendForUser(MovieManager& mmgr, UserManager& umgr,
                           RatingManager& rmgr) {
     std::cout << "\n-- 사용자 기반 영화 추천 --\n";
@@ -179,8 +200,10 @@ void menuRecommendForUser(MovieManager& mmgr, UserManager& umgr,
     int topN = getValidInt("  추천받을 영화 개수: ");
     if (topN <= 0) { std::cout << "  1 이상의 숫자를 입력하세요.\n"; return; }
 
+    std::string genre = getLine("  장르 제한 (전체 추천은 Enter): ");
+
     Recommender recommender(mmgr, rmgr);
-    std::vector<Movie> result = recommender.recommend(userId, topN);
+    std::vector<Movie> result = recommender.recommend(userId, topN, genre);
 
     if (result.empty()) {
         std::cout << "  추천 가능한 영화가 없습니다.\n";
@@ -195,6 +218,67 @@ void menuRecommendForUser(MovieManager& mmgr, UserManager& umgr,
                   << " (" << result[i].getGenre() << ", "
                   << result[i].getReleaseYear() << "년) "
                   << "★" << result[i].getAverageRating() << "\n";
+    }
+}
+
+// 11. 통계 메뉴
+void menuStatistics(const MovieManager& mgr) {
+    while (true) {
+        std::cout << "\n=== 통계 메뉴 ===\n"
+                  << "  1. 전체 평균 평점\n"
+                  << "  2. 장르별 평균 평점\n"
+                  << "  3. Top N 영화\n"
+                  << "  0. 돌아가기\n"
+                  << "선택 > ";
+
+        int choice = getValidInt("");
+        try {
+            switch (choice) {
+                case 1:
+                {
+                    double average = mgr.getAverageRating();
+                    std::cout << "  전체 평균 평점: "
+                              << std::fixed << std::setprecision(2)
+                              << average << "\n";
+                    break;
+                }
+                case 2: {
+                    std::map<std::string, double> byGenre = mgr.getAverageRatingByGenre();
+                    if (byGenre.empty()) {
+                        std::cout << "  통계로 볼 영화가 없습니다.\n";
+                        break;
+                    }
+                    for (const auto& entry : byGenre) {
+                        std::cout << "  " << entry.first << ": "
+                                  << std::fixed << std::setprecision(2)
+                                  << entry.second << "\n";
+                    }
+                    break;
+                }
+                case 3: {
+                    int n = getValidInt("  출력할 개수: ");
+                    std::vector<Movie> topMovies = mgr.getTopN(n);
+                    if (topMovies.empty()) {
+                        std::cout << "  출력할 영화가 없습니다.\n";
+                        break;
+                    }
+                    for (size_t i = 0; i < topMovies.size(); ++i) {
+                        std::cout << "  " << i + 1 << ". "
+                                  << topMovies[i].getTitle()
+                                  << " (" << topMovies[i].getGenre() << ", "
+                                  << topMovies[i].getReleaseYear() << "년) "
+                                  << "★" << topMovies[i].getAverageRating() << "\n";
+                    }
+                    break;
+                }
+                case 0:
+                    return;
+                default:
+                    std::cout << "  0~3 사이의 번호를 선택하세요.\n";
+            }
+        } catch (const std::exception& e) {
+            std::cerr << "  오류: " << e.what() << "\n";
+        }
     }
 }
 
@@ -238,14 +322,17 @@ int main() {
                   << "  2. 제목으로 검색\n"
                   << "  3. 전체 목록 출력\n"
                   << "  4. 평점순 정렬 출력\n"
+                  << "  5. 장르 필터\n"
                   << "\n[ 사용자 ]\n"
-                  << "  5. 사용자 추가\n"
-                  << "  6. 사용자 목록 출력\n"
+                  << "  6. 사용자 추가\n"
+                  << "  7. 사용자 목록 출력\n"
                   << "\n[ 평점 ]\n"
-                  << "  7. 평점 입력\n"
-                  << "  8. 영화별 평점 보기\n"
+                  << "  8. 평점 입력\n"
+                  << "  9. 영화별 평점 보기\n"
                   << "\n[ 추천 ]\n"
-                  << "  9. 사용자 기반 영화 추천\n"
+                  << " 10. 사용자 기반 영화 추천\n"
+                  << "\n[ 통계 ]\n"
+                  << " 11. 통계 메뉴\n"
                   << "\n  0. 종료\n"
                   << "선택 > ";
 
@@ -256,13 +343,15 @@ int main() {
             case 2: menuFindMovie(movieMgr);                             break;
             case 3: menuPrintAll(movieMgr);                              break;
             case 4: menuSortAndPrint(movieMgr);                          break;
-            case 5: menuAddUser(userMgr);                                break;
-            case 6: menuPrintUsers(userMgr);                             break;
-            case 7: menuAddRating(movieMgr, userMgr, ratingMgr);        break;
-            case 8: menuRatingsByMovie(movieMgr, userMgr);               break;
-            case 9: menuRecommendForUser(movieMgr, userMgr, ratingMgr); break;
+            case 5: menuFilterByGenre(movieMgr);                         break;
+            case 6: menuAddUser(userMgr);                                break;
+            case 7: menuPrintUsers(userMgr);                             break;
+            case 8: menuAddRating(movieMgr, userMgr, ratingMgr);         break;
+            case 9: menuRatingsByMovie(movieMgr, userMgr);               break;
+            case 10: menuRecommendForUser(movieMgr, userMgr, ratingMgr); break;
+            case 11: menuStatistics(movieMgr);                           break;
             case 0: std::cout << "종료합니다.\n";                        break;
-            default: std::cout << "  0~9 사이의 번호를 선택하세요.\n";
+            default: std::cout << "  0~11 사이의 번호를 선택하세요.\n";
         }
     } while (choice != 0);
 
